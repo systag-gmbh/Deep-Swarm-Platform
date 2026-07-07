@@ -1,5 +1,5 @@
-# v1.84.9
-FROM ghcr.io/berriai/litellm@sha256:4147ee552189110d1c4c8f90e51ed98b69d222bd0ef9ca364c8f75e2865d2eb3
+# v1.89.2
+FROM ghcr.io/berriai/litellm@sha256:adc54318fa868844c7cbc68b58149c3afc94c8dec3f53993920537ad4712a404
 
 # litellm v1.89 ships a uv-managed venv at /app/.venv with no pip/uv on PATH.
 # Bring in uv from its official image to manage packages.
