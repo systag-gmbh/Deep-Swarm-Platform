@@ -1,8 +1,8 @@
 services:
   n8n:
     # https://hub.docker.com/r/n8nio/n8n/tags?name=stable
-    # 2.28.7
-    image: n8nio/n8n@sha256:74f1ef0ec73cd1b85c3b55926732c9dfaa544a66d6bb2872fd57718c557954a4
+    # 2.29.9
+    image: n8nio/n8n@sha256:e0d9593724e36d2584a1686148155e881233b38ae1833101c97c6463c0d36711
     hostname: n8n
     labels:
       deepswarm.backup.stop: "true"
