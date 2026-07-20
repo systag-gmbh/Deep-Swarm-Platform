@@ -1,9 +1,9 @@
-# v1.91.1
-FROM ghcr.io/berriai/litellm@sha256:47afa74b495c802317712e5b8c8a65e7ca30c96636e9b618a5f8130eec72a8ee
+# v1.93.0
+FROM ghcr.io/berriai/litellm@sha256:a1745e629abfb17d434426ff48b115f54f4f4c4a0f5af241de569e93c63c411e
 
 # litellm v1.89 ships a uv-managed venv at /app/.venv with no pip/uv on PATH.
 # Bring in uv from its official image to manage packages.
-COPY --from=ghcr.io/astral-sh/uv:0.11.21 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.11.25 /uv /uvx /bin/
 
 # Pre-install diskcache so it's baked into the image (no PyPI needed at runtime)
 RUN uv pip install --python /app/.venv/bin/python3 --no-cache diskcache
