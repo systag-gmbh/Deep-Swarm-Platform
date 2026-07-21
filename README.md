@@ -364,6 +364,33 @@ To automatically update the stack daily, add this line to your crontab (`crontab
 
 > **Note:** Creates one log file per month (e.g., `stack-update-202506.log`). Delete old files manually as needed.
 
+alternative with logrotate:
+
+```bash
+nano /etc/logrotate.d/update-deep-swarm-config
+```
+
+paste:
+
+```
+/var/log/update-config.log {
+    su root root
+    daily
+    rotate 30
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 root root
+}
+```
+
+cronjob:
+
+```
+0 6 * * * { echo "=== $(date '+\%F \%T') ==="; /docker/config/scripts/run-update.sh; echo "exit: $?"; } >> /var/log/update-config.log 2>&1
+```
+
 This will:
 - Pull the latest changes from the git repository
 - Pull updated Docker images
