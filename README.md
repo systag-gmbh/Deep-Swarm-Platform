@@ -106,7 +106,7 @@ Example (Minimal List):
 
 Rename `data_path`, `backup_path`, `backup_output_path`.
 
-Edit services.
+Edit services and look at the first time setup instruction for each service.
 
 ### Renaming the Stack
 
@@ -541,6 +541,19 @@ sudo chown -R 1000:1000 /docker/data/n8n
 ```
 
 This is required because n8n runs as UID 1000 (node user) inside the container.
+
+## pgAdmin 
+
+### First-Time Setup
+
+Before starting pgAdmin for the first time, create the data directory with correct permissions:
+
+```bash
+sudo mkdir -p /docker/data/pgadmin
+sudo chown -R 5050:5050 /docker/data/pgadmin
+```
+
+This is required because pgadmin runs as UID 5050 inside the container.
 
 ## RAGFlow (Document AI & RAG)
 
