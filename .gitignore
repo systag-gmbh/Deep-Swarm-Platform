@@ -31,3 +31,4 @@ services/90-caddy/users.json
 bin/
 obj/
 src.sln
+.playwright-mcp/

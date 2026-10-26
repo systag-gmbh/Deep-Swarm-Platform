@@ -12,7 +12,8 @@ public record ServiceInfo(
     public bool ComposeFileExists => File.Exists(ComposeFile);
     public bool HasOverride => !string.IsNullOrEmpty(OverrideFile) && File.Exists(OverrideFile);
     public bool HasDockerfile => File.Exists(Path.Combine(ServiceDir, "Dockerfile"))
-        || Directory.EnumerateFiles(ServiceDir, "Dockerfile.*").Any();
+        || Directory.EnumerateFiles(ServiceDir, "Dockerfile.*").Any()
+        || Directory.EnumerateDirectories(ServiceDir).Any(d => File.Exists(Path.Combine(d, "Dockerfile")));
 }
 
 /// <summary>

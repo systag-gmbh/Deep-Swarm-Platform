@@ -78,16 +78,14 @@ foreach (var service in ServiceManager.GetServicesAscending(repoRoot, config))
 
     var composeArgs = DockerHelpers.BuildComposeArgs(config.ProjectName, service.OverrideFile);
 
+    // A service can mix registry images and builds (n8n + stagehand), so always pull.
+    ProcessRunner.RunStreaming("docker", composeArgs + " pull --ignore-buildable", service.ServiceDir, envVars);
+
     if (service.HasDockerfile)
     {
         // Build from Dockerfile (--pull updates base image)
         Console.WriteLine($"  Building {service.Name}...");
         ProcessRunner.RunStreaming("docker", composeArgs + " build --pull", service.ServiceDir, envVars);
-    }
-    else
-    {
-        // Pull latest images from registry
-        ProcessRunner.RunStreaming("docker", composeArgs + " pull", service.ServiceDir, envVars);
     }
 
     // Recreate containers if needed

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- fix(presidio): gline-rs dependency
+- fix(ragflow): minio dependency
+- feat(scripts): update script, pull also new Docker Images for local built Containers
+
 ## [1.0.0] initial commit - 2026-06-16
 
 ### Added
