@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagehand Runs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d10'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%235b9dff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b0d10; --surface: #14171c; --surface-2: #1b1f26; --border: #262b33;
+  --text: #e6e8eb; --muted: #8b939e;
+  --blue: #5b9dff; --green: #3fbf7f; --red: #f0626b; --amber: #e8a93c; --grey: #8b939e; --violet: #a78bfa;
+  --radius: 8px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f0f2f5; --border: #dde1e6;
+    --text: #15181d; --muted: #5d6673;
+    --blue: #1f6feb; --green: #1a7f4b; --red: #c93c45; --amber: #a86a00; --grey: #6b7480; --violet: #7c3aed;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { position: sticky; top: 0; z-index: 1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+h1 { font-size: 16px; font-weight: 600; margin: 0 auto 0 0; }
+h1 a { color: inherit; text-decoration: none; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+h2 { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.rows > a, .rows > .flow-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 220px 140px 64px 96px; gap: 12px; align-items: center; padding: 10px 14px; color: inherit; text-decoration: none; border-top: 1px solid var(--border); }
+.flows > .flow-row { grid-template-columns: minmax(0, 1fr) 90px 90px 220px 140px 110px; }
+.rows > :first-child { border-top: 0; }
+.rows > a:hover, .rows > .flow-row:hover { background: var(--surface-2); }
+.flow-row > a { color: inherit; text-decoration: none; }
+.flow-row > a:hover { text-decoration: underline; }
+.flow-row button { padding: 2px 8px; font-size: 12px; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.muted { color: var(--muted); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.right { text-align: right; }
+.pill { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.s-running { --c: var(--blue); }
+.s-running::before { animation: pulse 1.2s ease-in-out infinite; }
+.s-queued, .s-pending, .s-skipped { --c: var(--grey); }
+.s-ok, .s-hit { --c: var(--green); }
+.s-miss { --c: var(--violet); }
+.s-failed, .s-error, .s-aborted { --c: var(--red); }
+.s-timeout, .s-ignored, .s-unscoped, .s-incomplete { --c: var(--amber); }
+@keyframes pulse { 50% { opacity: .25; } }
+select, input, button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; }
+button:hover { background: var(--surface-2); }
+#flow { width: 280px; max-width: 100%; }
+label { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.empty { padding: 14px; color: var(--muted); }
+.banner { color: var(--red); min-height: 0; }
+.banner:not(:empty) { margin-bottom: 8px; }
+.title { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 16px; }
+.title h2 { margin: 0; font-size: 16px; letter-spacing: 0; text-transform: none; color: var(--text); }
+a.back { color: var(--muted); text-decoration: none; }
+a.back:hover { color: var(--text); }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { margin: 0; padding: 0; }
+.steps li { list-style: none; padding: 10px 14px; border-top: 1px solid var(--border); }
+.steps li:first-child { border-top: 0; }
+.step-head { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.step-sub { margin-top: 4px; color: var(--muted); font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.step-err { margin-top: 4px; color: var(--red); white-space: pre-wrap; overflow-wrap: anywhere; }
+.shot { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--surface-2); }
+.caption { padding: 8px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; padding: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+pre { margin: 0; padding: 14px; overflow: auto; max-height: 420px; font-family: var(--mono); font-size: 12px; border-top: 1px solid var(--border); }
+.logs-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; }
+.logs { max-height: 420px; overflow: auto; }
+.logs div { padding: 4px 14px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.lv-warn { color: var(--amber); }
+.lv-error { color: var(--red); }
+details summary { cursor: pointer; padding: 10px 14px; }
+button.more { display: block; margin: 12px auto; }
+@media (max-width: 900px) {
+  .detail { grid-template-columns: 1fr; }
+  .rows > a { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rows .hide-sm { display: none; }
+  .flows > .flow-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="#/">Stagehand runs</a></h1>
+  <select id="flow" aria-label="Flow"><option value="">all flows</option></select>
+  <label><input type="checkbox" id="failed"> failed only</label>
+</header>
+<main id="view"></main>
+<script>
+const FAILED = "failed,timeout,error";
+const ACTIVE = new Set(["queued", "running"]);
+const view = document.getElementById("view");
+const flowSel = document.getElementById("flow");
+const failedBox = document.getElementById("failed");
+const knownFlows = new Set();
+let timer;
+let generation = 0;
+
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+
+const PILL_LABELS = { hit: "cache hit", miss: "relearned" };
+const pill = (s) => h("span", { class: `pill s-${s}` }, PILL_LABELS[s] ?? s);
+const num = (n) => n.toLocaleString();
+const cacheLine = (steps) => {
+  const hit = steps.filter((s) => s.status === "hit").length;
+  // Mirrors calledLlm() in runs.ts.
+  const llm = steps.filter((s) => s.type === "act"
+    ? s.status === "miss" || s.status === "failed"
+    : (s.type === "extract" || s.type === "attribute") && ["ok", "unscoped", "incomplete", "ignored", "failed"].includes(s.status)).length;
+  return hit + llm ? `${hit} cached / ${llm} LLM` : "";
+};
+const dur = (ms) => (ms == null ? "" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
+const tokens = (m) => (m ? `${m.promptTokens} in / ${m.completionTokens} out (${dur(m.inferenceMs)})` : "");
+const clock = (iso) => (iso ? new Date(iso).toLocaleString([], { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+const elapsed = (iso) => {
+  const s = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+const stepLabel = (s) => [s.type, s.id ?? s.url ?? s.wait ?? ""].filter(Boolean).join(" ");
+
+async function getJson(url) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (res.redirected || !(res.headers.get("content-type") ?? "").includes("json")) throw new Error("Session expired, reload the page.");
+  if (!res.ok) throw Object.assign(new Error(`${url}: HTTP ${res.status}`), { status: res.status });
+  return res.json();
+}
+
+function poll(fn, ms) {
+  clearTimeout(timer);
+  const mine = ++generation;
+  const tick = async () => {
+    if (mine !== generation) return;
+    const again = await fn();
+    if (again && mine === generation) timer = setTimeout(tick, ms);
+  };
+  tick();
+}
+
+function addFlows(runs) {
+  for (const r of runs) {
+    if (knownFlows.has(r.flow)) continue;
+    knownFlows.add(r.flow);
+    flowSel.append(h("option", { value: r.flow }, r.flow));
+  }
+}
+
+function row(r) {
+  const info = r.status === "queued" ? "waiting for slot" : r.status === "running" ? (r.current ? stepLabel(r.current) : "") : tokens(r.metrics);
+  const time = r.finishedAt ? dur(r.durationMs) : elapsed(r.startedAt ?? r.queuedAt);
+  return h("a", { href: `#/run/${r.id}` },
+    pill(r.status),
+    h("span", { class: "mono ellipsis", title: r.flow }, r.flow),
+    h("span", { class: "mono muted right ellipsis hide-sm" }, info),
+    h("span", { class: "mono muted right hide-sm" }, r.cache && r.status !== "queued" ? `${r.cache.hit} cached / ${r.cache.llm} LLM` : ""),
+    h("span", { class: "mono right" }, time),
+    h("span", { class: "muted right hide-sm" }, clock(r.queuedAt)));
+}
+
+function rows(box, runs, emptyText) {
+  box.replaceChildren(...(runs.length ? runs.map(row) : [h("div", { class: "empty" }, emptyText)]));
+}
+
+// Survives the 2 s re-render of the flow list.
+const cacheLabels = new Map();
+
+function clearCacheButton(flow) {
+  const button = h("button", {
+    type: "button",
+    title: `Delete the cached act steps of ${flow}; its next run relearns every click with the LLM`,
+    disabled: cacheLabels.get(flow) === "clearing...",
+    onclick: async () => {
+      if (!confirm(`Clear the action cache of ${flow}?\nThe next run relearns every act step with the LLM.`)) return;
+      cacheLabels.set(flow, "clearing...");
+      button.disabled = true;
+      button.textContent = "clearing...";
+      try {
+        const res = await fetch(`/api/flows/${encodeURIComponent(flow)}/cache`, { method: "DELETE", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const { removed } = await res.json();
+        cacheLabels.set(flow, `${removed} cleared`);
+      } catch (e) {
+        cacheLabels.set(flow, `failed: ${e.message}`);
+      }
+      button.disabled = false;
+      button.textContent = cacheLabels.get(flow);
+    },
+  }, cacheLabels.get(flow) ?? "Clear cache");
+  return button;
+}
+
+function flowRow(f) {
+  return h("div", { class: "flow-row" },
+    h("a", {
+      href: "#/",
+      class: "mono ellipsis",
+      title: `Show only ${f.flow}`,
+      onclick: (e) => {
+        e.preventDefault();
+        addFlows([f]);
+        flowSel.value = flowSel.value === f.flow ? "" : f.flow;
+        listView();
+      },
+    }, flowSel.value === f.flow ? `\u{1F50D} ${f.flow}` : f.flow),
+    h("span", { class: "mono right" }, `${num(f.runs)} runs`),
+    h("span", { class: `mono right ${f.failed ? "lv-error" : "muted"}` }, `${num(f.failed)} failed`),
+    h("span", { class: "mono muted right hide-sm" }, `${num(f.promptTokens)} in / ${num(f.completionTokens)} out (${dur(f.inferenceMs)})`),
+    h("span", { class: "mono muted right hide-sm" }, `${num(f.cachedSteps)} cached / ${num(f.llmSteps)} LLM`),
+    clearCacheButton(f.flow));
+}
+
+function listView() {
+  const PAGE = 50;
+  const banner = h("div", { class: "banner", role: "alert" });
+  const activeBox = h("div", { class: "card rows" });
+  const flowsBox = h("div", { class: "card rows flows" });
+  const recentBox = h("div", { class: "card rows" });
+  let pages = 1;
+  const query = () => {
+    const p = new URLSearchParams({ limit: String(PAGE * pages) });
+    if (flowSel.value) p.set("flow", flowSel.value);
+    if (failedBox.checked) p.set("status", FAILED);
+    return `/api/runs?${p}`;
+  };
+  const refresh = async () => {
+    try {
+      const [page, flows] = await Promise.all([getJson(query()), getJson("/api/flows")]);
+      banner.textContent = "";
+      addFlows([...page.active, ...page.recent, ...flows]);
+      rows(activeBox, page.active, "Nothing running.");
+      flowsBox.replaceChildren(...(flows.length ? flows.map(flowRow) : [h("div", { class: "empty" }, "No finished runs yet.")]));
+      rows(recentBox, page.recent, "No runs in the last 7 days.");
+      more.hidden = !page.next;
+    } catch (e) {
+      banner.textContent = e.message;
+    }
+    return true;
+  };
+  // Growing the limit instead of paging by cursor keeps the list gap-free while new runs arrive.
+  const more = h("button", { class: "more", hidden: true, onclick: () => { pages++; refresh(); } }, "Load more");
+  view.replaceChildren(banner, h("h2", {}, "Active"), activeBox, h("h2", {}, "Flows (last 7 days)"), flowsBox, h("h2", {}, "Recent"), recentBox, more);
+  poll(refresh, 2000);
+}
+
+function stepItem(s) {
+  const sub = [s.instruction, s.url, s.wait, s.urlContains && `url contains ${s.urlContains}`, s.selector && `selector ${s.selector}`,
+    s.attribute && `attribute ${s.attribute}`, s.variables?.length && `variables: ${s.variables.join(", ")}`, s.script].filter(Boolean);
+  return h("li", {},
+    h("div", { class: "step-head" },
+      pill(s.status),
+      h("span", { class: "mono ellipsis" }, `${s.index + 1}. ${s.type}${s.id ? ` ${s.id}` : ""}`),
+      h("span", { class: "mono muted", style: "margin-left:auto" }, dur(s.ms))),
+    sub.length ? h("div", { class: "step-sub" }, sub.join("  |  ")) : null,
+    s.error ? h("div", { class: "step-err" }, s.error) : null);
+}
+
+function detailView(id) {
+  const banner = h("div", { class: "banner", role: "alert" });
+  const titleStatus = h("span");
+  const stepsList = h("ol", { class: "steps" });
+  const shot = h("img", { class: "shot", alt: "Browser screenshot" });
+  const caption = h("div", { class: "caption" });
+  const meta = h("dl");
+  const levelSel = h("select", { "aria-label": "Log level" },
+    h("option", { value: "info" }, "info+"), h("option", { value: "warn" }, "warn+"), h("option", { value: "error" }, "error"));
+  const logsBox = h("div", { class: "logs" });
+  const logsNote = h("span", { class: "muted" });
+  const dataPre = h("pre");
+  const dataDetails = h("details", {}, h("summary", {}, "Extracted data"), dataPre);
+  let last;
+  let shotMode = "";
+
+  shot.addEventListener("error", () => { shot.hidden = true; });
+  shot.addEventListener("load", () => { shot.hidden = false; });
+  levelSel.addEventListener("change", () => last && renderLogs(last));
+
+  view.replaceChildren(
+    banner,
+    h("div", { class: "title" }, h("a", { class: "back", href: "#/" }, "\u2190 runs"), h("h2", { class: "mono" }, id), titleStatus),
+    h("div", { class: "detail" },
+      h("div", { class: "stack" },
+        h("div", { class: "card" }, stepsList),
+        h("div", { class: "card" }, h("div", { class: "logs-head" }, levelSel, logsNote), logsBox)),
+      h("div", { class: "stack" },
+        h("div", { class: "card" }, shot, caption),
+        h("div", { class: "card" }, meta),
+        h("div", { class: "card" }, dataDetails))));
+
+  function renderLogs(r) {
+    const order = { info: 0, warn: 1, error: 2 };
+    const min = order[levelSel.value];
+    const lines = r.logs.filter((l) => order[l.level] >= min);
+    logsNote.textContent = r.logsDropped ? `${r.logsDropped} older entries dropped` : `${lines.length} entries`;
+    const atBottom = logsBox.scrollTop + logsBox.clientHeight >= logsBox.scrollHeight - 4;
+    logsBox.replaceChildren(...(lines.length
+      ? lines.map((l) => h("div", { class: `lv-${l.level}` }, `${new Date(l.t).toLocaleTimeString([], { hour12: false })} ${l.level.padEnd(5)} ${l.message}${Object.keys(l.data).length ? ` ${JSON.stringify(l.data)}` : ""}`))
+      : [h("div", { class: "muted" }, "No log entries.")]));
+    if (atBottom) logsBox.scrollTop = logsBox.scrollHeight;
+  }
+
+  function renderShot(r) {
+    const base = `/api/runs/${encodeURIComponent(r.id)}`;
+    if (ACTIVE.has(r.status)) {
+      caption.textContent = r.status === "queued" ? "Waiting for a browser slot." : "Live view, refreshes every second.";
+      if (r.status === "running") {
+        const next = new Image();
+        next.onload = () => { shot.src = next.src; };
+        next.src = `${base}/live.jpg?t=${Date.now()}`;
+      }
+      shotMode = "live";
+    } else if (shotMode !== "final") {
+      shotMode = "final";
+      if (r.status === "failed" || r.status === "error") {
+        caption.textContent = "Screenshot at failure.";
+        shot.src = `${base}/failure.png`;
+      } else {
+        shot.hidden = true;
+        caption.textContent = r.status === "timeout" ? "No screenshot: the browser was closed by the timeout." : "No screenshot for successful runs.";
+      }
+    }
+  }
+
+  function render(r) {
+    last = r;
+    titleStatus.replaceChildren(pill(r.status));
+    stepsList.replaceChildren(...r.steps.map(stepItem));
+    const m = r.metrics;
+    const pairs = [
+      ["Flow", r.flow],
+      ["Queued", clock(r.queuedAt)],
+      ["Duration", r.finishedAt ? dur(r.durationMs) : elapsed(r.startedAt ?? r.queuedAt)],
+      ["Final URL", r.finalUrl],
+      ["Tokens", tokens(m)],
+      ["Cache", cacheLine(r.steps)],
+      ["Refresh", r.refreshCache ? "cache relearned for every act" : null],
+      ["Error", r.error],
+    ].filter(([, v]) => v);
+    meta.replaceChildren(...pairs.flatMap(([k, v]) => [h("dt", {}, k), h("dd", { class: k === "Error" ? "lv-error" : "" }, v)]));
+    dataPre.textContent = r.data ? JSON.stringify(r.data, null, 2) : "No data.";
+    renderLogs(r);
+    renderShot(r);
+  }
+
+  poll(async () => {
+    try {
+      const r = await getJson(`/api/runs/${encodeURIComponent(id)}`);
+      banner.textContent = "";
+      render(r);
+      return ACTIVE.has(r.status);
+    } catch (e) {
+      if (e.status === 404 || e.status === 400) {
+        banner.textContent = "Run not found (deleted after retention or invalid id).";
+        return false;
+      }
+      banner.textContent = e.message;
+      return true;
+    }
+  }, 1000);
+}
+
+function route() {
+  const m = location.hash.match(/^#\/run\/(.+)$/);
+  let id;
+  try {
+    id = m && decodeURIComponent(m[1]);
+  } catch {
+    id = undefined;
+  }
+  if (id) detailView(id);
+  else listView();
+}
+
+const onFilter = () => (location.hash.startsWith("#/run/") ? (location.hash = "#/") : listView());
+flowSel.addEventListener("change", onFilter);
+failedBox.addEventListener("change", onFilter);
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

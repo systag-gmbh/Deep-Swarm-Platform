@@ -75,16 +75,51 @@
         ],
         [
             {
+                "id": "64b6fa23-2522-4f37-b45c-b3cbc8edbd10",
+                "type": "weekly-reset-timer",
+                "color": "white",
+                "merge": "no-padding"
+            },
+            {
+                "id": "d1a1e001-0001-0001-0001-000000000001",
+                "type": "custom-text",
+                "customText": " (",
+                "color": "white",
+                "merge": "no-padding"
+            },
+            {
                 "id": "c7bf139b-e0e1-43b9-bd36-bf908f80663a",
-                "type": "block-timer"
+                "type": "weekly-usage",
+                "rawValue": true,
+                "color": "white",
+                "merge": "no-padding"
+            },
+            {
+                "id": "d1a1e001-0001-0001-0001-000000000002",
+                "type": "custom-text",
+                "customText": ")",
+                "color": "white"
             },
             {
                 "id": "0ad8ca6e-be4f-4e06-b81e-554ab9cb20c2",
                 "type": "separator"
             },
             {
+                "id": "04c5a578-3dfc-48b6-8787-60667f111fb0",
+                "type": "session-usage",
+                "color": "brightBlue",
+                "metadata": {
+                    "display": "progress-short"
+                }
+            },
+            {
                 "id": "566b47c0-131a-4794-8e6b-083e094a2bd8",
-                "type": "session-clock"
+                "type": "separator"
+            },
+            {
+                "id": "a5c9c74b-db49-47bf-9a02-e96ce1194374",
+                "type": "reset-timer",
+                "color": "white"
             }
         ],
         [
@@ -99,6 +134,7 @@
     "colorLevel": 2,
     "inheritSeparatorColors": false,
     "globalBold": false,
+    "minimalistMode": false,
     "powerline": {
         "enabled": false,
         "separators": [
@@ -109,6 +145,7 @@
         ],
         "startCaps": [],
         "endCaps": [],
-        "autoAlign": false
+        "autoAlign": false,
+        "continueThemeAcrossLines": false
     }
 }

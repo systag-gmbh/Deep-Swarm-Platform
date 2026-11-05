@@ -1,6 +1,7 @@
 # Multi-port HTTPS reverse proxy with caddy-security authentication
 # Copy to Caddyfile and customize
 # Access via: https://localhost:<port>
+# For a public domain drop local_certs and every `tls internal`: one such line switches all ports of that host to the self-signed CA.
 
 {
     # Global options
@@ -145,6 +146,12 @@ https://localhost:8089 {
     # All routes require authentication
     authorize with protected_policy
 
+    # loopback-only diagnostics; UI treats 404 as ok, 403 shows a false key-error banner
+    @loopback_only path /api/v1/internal/auth/* /api/v1/internal/llms/*
+    handle @loopback_only {
+        respond 404
+    }
+
     # API and WebSocket routes (required for UI functionality)
     @backend path /api/* /artifact/* /v1/*
     handle @backend {
@@ -175,6 +182,15 @@ https://localhost:8090 {
         root * /srv/pii-analyzer
         try_files {path} /index.html
         file_server
+    }
+    tls internal
+}
+
+# Port 8091 - Stagehand run dashboard (protected)
+https://localhost:8091 {
+    authorize with protected_policy
+    reverse_proxy stagehand:3001 {
+        header_up Authorization "Bearer {env.STAGEHAND_DASHBOARD_TOKEN}"
     }
     tls internal
 }

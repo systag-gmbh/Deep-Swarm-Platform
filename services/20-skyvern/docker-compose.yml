@@ -1,6 +1,7 @@
 services:
   skyvern:
-    image: skyvern/skyvern:v1.0.54@sha256:fab126d34c401961c5b1b0111595842e16c7b6c5e70f4064efcf34fb91c8a5d9
+    # v1.0.55
+    image: skyvern/skyvern@sha256:f5cee716997f96fb9babde0e49c089488655e1fa49b3f24ef7c718008f88fb25
     hostname: skyvern
     restart: unless-stopped
     volumes:
@@ -9,6 +10,7 @@ services:
       - ${DATA_PATH}/skyvern/har:/data/har
       - ${DATA_PATH}/skyvern/log:/data/log
       - ${DATA_PATH}/skyvern/streamlit:/app/.streamlit
+      - ${DATA_PATH}/skyvern/credentials:/app/.skyvern
       - ./run_streaming.py:/app/run_streaming.py:ro  # hotfix: Skyvern-AI/skyvern#4703
     environment:
       - DATABASE_STRING=postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/skyvern
@@ -21,18 +23,22 @@ services:
       - ENABLE_CODE_BLOCK=true
       - ENABLE_LOG_ARTIFACTS=${SKYVERN_ENABLE_LOG_ARTIFACTS:-false}
       - SKYVERN_TELEMETRY=false
+      - SKYVERN_API_KEY=${SKYVERN_API_KEY}
+      - SECRET_KEY=${SKYVERN_SECRET_KEY}
     networks:
       - database
       - proxy
       - ai-internal
     healthcheck:
-      test: ["CMD", "test", "-f", "/app/.streamlit/secrets.toml"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/heartbeat', timeout=4)"]
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 120s
 
   skyvern-ui:
-    image: skyvern/skyvern-ui:v1.0.53
+    # v1.0.55
+    image: skyvern/skyvern-ui@sha256:883332f1df7e17f28d1238613883114130dd2a5cb83fca3a602e24c659b0f295
     hostname: skyvern-ui
     restart: unless-stopped
     entrypoint: ["npm", "run", "start"]
@@ -45,8 +51,12 @@ services:
       - VITE_ARTIFACT_API_BASE_URL=https://${SKYVERN_HOST:-localhost}:8089
       - VITE_WSS_BASE_URL=wss://${SKYVERN_HOST:-localhost}:8089/api/v1
       - VITE_SKYVERN_API_KEY=${SKYVERN_API_KEY}
+      - SKYVERN_API_KEY=${SKYVERN_API_KEY}
+      # server-side mint must bypass Caddy auth on 8089
+      - SKYVERN_API_BASE_URL=http://skyvern:8000/api/v1
       - VITE_ENABLE_LOG_ARTIFACTS=${SKYVERN_ENABLE_LOG_ARTIFACTS:-false}
       - VITE_ENABLE_CODE_BLOCK=true
+      - SECRET_KEY=${SKYVERN_SECRET_KEY}
     networks:
       - proxy
     depends_on:

@@ -16,5 +16,6 @@ services:
       - "8088:8088"
       - "8089:8089"
       - "8090:8090"
+      - "8091:8091"
     volumes:
       - ${DATA_PATH}/presidio/frontend-dist:/srv/pii-analyzer:ro

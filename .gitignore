@@ -32,3 +32,5 @@ bin/
 obj/
 src.sln
 .playwright-mcp/
+docs/superpowers/
+.claude/skills/

@@ -148,9 +148,41 @@ Standard Docker Compose override format - add ports, environment variables, volu
 | 20-ragflow | Document AI & RAG | 80 | 8087 |
 | 20-dozzle | Docker log viewer | 8080 | 8088 |
 | 20-skyvern | AI browser automation | 8000, 8080 | 8089 |
-| 90-caddy | Reverse proxy + landing page | - | 443, 8080-8090 |
+| 90-caddy | Reverse proxy + landing page | - | 443, 8080-8091 |
 
 **Note:** Services don't expose ports directly. Configure Caddy to route HTTPS ports to internal services.
+
+### Stagehand (browser flows for n8n)
+
+`20-n8n` also runs `stagehand`, a headless Chromium driven by an LLM through LiteLLM. The API is reachable on `ai-internal` at `http://stagehand:3000`; the run dashboard is at `https://localhost:8091` (Caddy login). Set `STAGEHAND_API_TOKEN`, `STAGEHAND_DASHBOARD_TOKEN`, `STAGEHAND_LITELLM_API_KEY` and `STAGEHAND_LITELLM_MODEL` in `.env`.
+
+| Endpoint | Auth | Purpose |
+|----------|------|---------|
+| `GET /health` | none | Healthcheck |
+| `POST /run` | `Authorization: Bearer $STAGEHAND_API_TOKEN` | Run a flow |
+
+```json
+{
+  "flow": "portal-orders",
+  "steps": [
+    { "type": "goto", "url": "https://portal.example.com/login" },
+    { "type": "act", "id": "login", "instruction": "log in with %user% and %pass%",
+      "variables": { "user": "{{ $json.user }}", "pass": "{{ $json.pass }}" } },
+    { "type": "extract", "id": "orders", "instruction": "list all open orders",
+      "schema": { "type": "array", "items": { "type": "object", "properties": { "number": { "type": "string" } } } } }
+  ]
+}
+```
+
+- Step types: `goto`, `act`, `extract`, `wait`, `assert`, `eval`. Any step can carry `when: { "urlContains": "..." }`.
+- `variables` are plain strings filled into `%name%` placeholders. Credentials come from the API call, so they show up in n8n execution data.
+- `goto` accepts only `http(s)` URLs. Internal hosts, including this stack's services, are reachable: anyone with the token can read them through the browser.
+- Response: `data` (extract/eval results by `id`) and `trace` (per-step status). A failed step returns HTTP 422 with `failedStep`, a run over `RUN_TIMEOUT_MS` (600000 in this stack, set in `services/20-n8n/docker-compose.yml`) returns 504, so n8n HTTP nodes calling `/run` need a longer timeout (620000).
+- At most `MAX_BROWSERS` (default 2) runs execute at once, runs of the same `flow` queue behind each other. Beyond `MAX_QUEUED` (default 10) waiting runs the API returns 503.
+- Learned actions are cached per `flow` + `id` in `${DATA_PATH}/n8n/stagehand`. Change the `id` to force relearning.
+- Runs are kept for 7 days in `${DATA_PATH}/n8n/stagehand/runs` and shown at `https://localhost:8091` with a live view while running. Variable values are not stored.
+
+Details: [services/20-n8n/stagehand/README.md](services/20-n8n/stagehand/README.md).
 
 ## Network Architecture
 
@@ -172,11 +204,12 @@ All services are accessed through Caddy reverse proxy. Each service gets its own
 | 8088 | Dozzle | `https://localhost:8088` |
 | 8089 | Skyvern | `https://localhost:8089` |
 | 8090 | PII Analyzer | `https://localhost:8090` |
+| 8091 | Stagehand Runs | `https://localhost:8091` |
 
 ```
 Internet/Intranet
         │
-        ▼ :443, :8080-8090
+        ▼ :443, :8080-8091
 ┌──────────────────────────────────────┐
 │               Caddy                  │
 │  :443  → landing page                │
@@ -191,6 +224,7 @@ Internet/Intranet
 │  :8088 → dozzle:8080                 │
 │  :8089 → skyvern-ui:8080             │
 │  :8090 → presidio-analyzer:5002      │
+│  :8091 → stagehand:3001              │
 └──────────────────────────────────────┘
         │ proxy network
         ▼
@@ -216,7 +250,7 @@ Internet/Intranet
 
 - **proxy**: Web-facing services that need reverse proxy access
 - **database**: Services that need PostgreSQL access
-- **ai-internal**: Internal AI/ML service communication (n8n, litellm, garage, ragflow, skyvern, presidio)
+- **ai-internal**: Internal AI/ML service communication (n8n, stagehand, litellm, garage, ragflow, skyvern, presidio)
 
 ### TLS Certificates
 
@@ -593,18 +627,19 @@ Skyvern uses LLM-powered agents to automate web browser interactions.
 
 ### First-Time Setup
 
-After starting Skyvern for the first time, you need to get the API key:
+On first start, Skyvern generates its API key and writes it to `${DATA_PATH}/skyvern/credentials/credentials.toml` (`data_path` from `stack.json` / `stack.local.json`).
 
-1. **Access the Skyvern UI:** `https://localhost:8089`
-2. **Navigate to Settings** (gear icon)
-3. **Regenerate the API key** using the button in the UI
-4. **Copy the key** and add it to your `.env` file:
+1. **Open the credentials file:**
+   ```bash
+   cat ${DATA_PATH}/skyvern/credentials/credentials.toml
+   ```
+2. **Copy the token** from the `cred` entry into your `.env` file:
    ```bash
    SKYVERN_API_KEY=eyJhbGciOiJIUzI1NiIs...
    ```
-5. **Restart the stack** to apply the new key:
+3. **Apply the new key** with the update script:
    ```bash
-   ./scripts/stop.cs && ./scripts/start.cs
+   ./scripts/update.cs
    ```
 
 > **Note:** The API key is a JWT token generated by Skyvern, not a random string. Do not use `openssl rand` to generate it.

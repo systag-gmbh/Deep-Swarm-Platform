@@ -17,6 +17,7 @@ services:
       - ./users.json:/etc/caddy/users.json
     environment:
       - JWT_SHARED_KEY=${CADDY_JWT_SHARED_KEY}
+      - STAGEHAND_DASHBOARD_TOKEN=${STAGEHAND_DASHBOARD_TOKEN}
     networks:
       - proxy
     restart: unless-stopped
