@@ -25,8 +25,7 @@ Python 3.13 (container), Rust (gline-rs sidecar), React/Vite (frontend), Flask, 
 - `frontend/src/App.jsx` — React SPA with entity highlighting, filtering, and masked/original views
 - `gliner-server/` — Rust gline-rs sidecar (axum, ONNX Runtime)
 - `docker-compose.yml` — Stack orchestration
-- `Dockerfile.analyzer` — Python 3.13 container with Presidio + transformers
-- `Dockerfile.gliner` — Multi-stage build: ONNX export → Rust compile → runtime
+- `Dockerfile`: multi-stage build, shared `py-base` (torch + transformers) feeds targets `analyzer` and `gliner` (ONNX export → Rust compile → runtime)
 - `Dockerfile.frontend` — Node 22 Alpine build, outputs to volume
 
 ## Development

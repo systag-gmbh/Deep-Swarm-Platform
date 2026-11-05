@@ -2,7 +2,8 @@ services:
   presidio-analyzer:
     build:
       context: .
-      dockerfile: Dockerfile.analyzer
+      dockerfile: Dockerfile
+      target: analyzer
     image: presidio-analyzer-nerguard:latest
     hostname: presidio-analyzer
     environment:
@@ -41,7 +42,8 @@ services:
   gliner:
     build:
       context: .
-      dockerfile: Dockerfile.gliner
+      dockerfile: Dockerfile
+      target: gliner
     image: gliner-server:latest
     hostname: gliner
     healthcheck:
