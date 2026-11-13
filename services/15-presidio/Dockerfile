@@ -1,6 +1,5 @@
-# Build stages pinned by digest: update.cs builds with --pull, a moving tag reruns export and cargo build.
 # Shared by analyzer and onnx-export so torch and transformers install once.
-FROM python:3.13-slim@sha256:ae14d4ce8771606477a81446e7ef429edd6762305fc50c84507c1041fa8285d1 AS py-base
+FROM python:3.15-slim AS py-base
 
 ENV PIP_NO_CACHE_DIR=1
 
@@ -56,7 +55,7 @@ COPY analyzer/convert_gliner_onnx.py /convert.py
 RUN python /convert.py
 
 # Build Rust binary
-FROM rust:1@sha256:4c4c8ec55be09785e6d6ac45ea9853525a73c15db74009100ac08952e773dfb8 AS builder
+FROM rust:1 AS builder
 
 WORKDIR /build
 

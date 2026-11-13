@@ -1,6 +1,6 @@
 services:
   ragflow:
-    image: infiniflow/ragflow:v0.24.0
+    image: infiniflow/ragflow:v0.24.0@sha256:508cc283f5d61d1e565820a8e0ae8d98f9a8ac4b3b8cf7aefc5f0093e4bb4c50
     hostname: ragflow
     labels:
       deepswarm.backup.stop: "true"
@@ -44,7 +44,7 @@ services:
     restart: unless-stopped
 
   ragflow-mysql:
-    image: mysql:8.0.39
+    image: mysql:8.0
     hostname: ragflow-mysql
     labels:
       deepswarm.backup.stop: "true"
@@ -70,7 +70,7 @@ services:
     restart: unless-stopped
 
   ragflow-es:
-    image: elasticsearch:8.11.3
+    image: elasticsearch:8.19.23@sha256:ef5cafd961d7e273f13fed8def82e63c5ae0491106b5eecb5a69aa12d64f089b
     hostname: ragflow-es
     labels:
       deepswarm.backup.stop: "true"
@@ -109,7 +109,7 @@ services:
     restart: unless-stopped
 
   ragflow-redis:
-    image: valkey/valkey:8
+    image: valkey/valkey:9
     hostname: ragflow-redis
     labels:
       deepswarm.backup.stop: "true"

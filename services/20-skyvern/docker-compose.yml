@@ -1,7 +1,6 @@
 services:
   skyvern:
-    # v1.0.55
-    image: skyvern/skyvern@sha256:f5cee716997f96fb9babde0e49c089488655e1fa49b3f24ef7c718008f88fb25
+    image: skyvern/skyvern:v1.0.56@sha256:768e0578f678057cca1ea5d563cb2e42b44f613f0d93a40ae27cbc474a1214a9
     hostname: skyvern
     restart: unless-stopped
     volumes:
@@ -37,8 +36,7 @@ services:
       start_period: 120s
 
   skyvern-ui:
-    # v1.0.55
-    image: skyvern/skyvern-ui@sha256:883332f1df7e17f28d1238613883114130dd2a5cb83fca3a602e24c659b0f295
+    image: skyvern/skyvern-ui:v1.0.56@sha256:46cb557a83017ee6438a39c0ffc001790624908869b1b0b93045a8fef7d35033
     hostname: skyvern-ui
     restart: unless-stopped
     entrypoint: ["npm", "run", "start"]

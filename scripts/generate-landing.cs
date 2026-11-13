@@ -1,5 +1,5 @@
 #!/usr/bin/env -S dotnet run
-#:package YamlDotNet@16.3.0
+#:package YamlDotNet@18.1.0
 
 using System;
 using System.Collections.Generic;
@@ -14,6 +14,7 @@ var repoRoot = Environment.CurrentDirectory;
 var yamlPath = Path.Combine(repoRoot, "landing.yaml");
 var versionPath = Path.Combine(repoRoot, "VERSION");
 var outputPath = Path.Combine(repoRoot, "services", "90-caddy", "static", "index.html");
+const string RepoUrl = "https://github.com/systag-gmbh/Deep-Swarm-Platform";
 
 // Check if YAML file exists
 if (!File.Exists(yamlPath))
@@ -25,6 +26,8 @@ if (!File.Exists(yamlPath))
 // Parse YAML
 var deserializer = new DeserializerBuilder()
     .WithNamingConvention(CamelCaseNamingConvention.Instance)
+    // older landing.yaml files may still carry the removed versionUrl key
+    .IgnoreUnmatchedProperties()
     .Build();
 
 var yamlContent = File.ReadAllText(yamlPath);
@@ -93,7 +96,8 @@ static string GenerateHtml(LandingConfig config, string versionInfo)
 
         if (group.ShowVersion && !string.IsNullOrEmpty(versionInfo))
         {
-            sb.AppendLine($"                <div class=\"version\">{EscapeHtml(versionInfo)}</div>");
+            var versionText = $"<a href=\"{RepoUrl}\" target=\"_blank\" rel=\"noopener\">{EscapeHtml(versionInfo)}</a>";
+            sb.AppendLine($"                <div class=\"version\">{versionText}</div>");
         }
 
         sb.AppendLine("            </div>");
@@ -315,6 +319,16 @@ static string GetCss()
             font-size: 0.7rem;
             letter-spacing: 0.05em;
             text-align: center;
+        }
+
+        .card .version a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .card .version a:hover {
+            color: #94a3b8;
+            text-decoration: underline;
         }";
 }
 

@@ -63,7 +63,7 @@ function ScoreBar({ score, color }) {
 }
 
 // ── Highlighted Text ────────────────────────────────────────────────────────
-function HighlightedText({ text, entities, activeType, setActiveType }) {
+function HighlightedText({ text, entities, activeType }) {
   if (!entities || !entities.length) return <span>{text}</span>;
   const sorted = [...entities].sort((a, b) => a.start - b.start);
   const parts = [];
@@ -173,7 +173,7 @@ function AnalysisResult({ text, analyzeResult, anonymizeResult }) {
         whiteSpace: "pre-wrap", wordBreak: "break-word",
       }}>
         {view === "original" && (
-          <HighlightedText text={text} entities={analyzeResult} activeType={activeType} setActiveType={setActiveType} />
+          <HighlightedText text={text} entities={analyzeResult} activeType={activeType} />
         )}
         {view === "masked" && (
           <span style={{ color: "#94a3b8" }}>
@@ -316,6 +316,31 @@ function SettingsPanel({ config, setConfig, onClose }) {
   );
 }
 
+// ── Analyzer API ────────────────────────────────────────────────────────────
+async function analyzeText(base, text) {
+  const t0 = performance.now();
+  const analyzeRes = await fetch(`${base}/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, language: "en" }),
+  });
+  if (!analyzeRes.ok) throw new Error(`Analyze failed: ${analyzeRes.status}`);
+  const analyzeResult = await analyzeRes.json();
+
+  let anonymizeResult = null;
+  if (analyzeResult.length > 0) {
+    const anonRes = await fetch(`${base}/anonymize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, analyzer_results: analyzeResult }),
+    });
+    if (!anonRes.ok) throw new Error(`Anonymize failed: ${anonRes.status}`);
+    anonymizeResult = await anonRes.json();
+  }
+
+  return { analyzeResult, anonymizeResult, ms: performance.now() - t0 };
+}
+
 // ── Main App ────────────────────────────────────────────────────────────────
 export default function PIIAnalyzerTool() {
   const [input, setInput] = useState("");
@@ -337,28 +362,9 @@ export default function PIIAnalyzerTool() {
     setResponseTime(null);
     setAnalyzing(true);
 
-    const t0 = performance.now();
     try {
-      const analyzeRes = await fetch(`${config.analyzerBase}/analyze`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: trimmed, language: "en" }),
-      });
-      if (!analyzeRes.ok) throw new Error(`Analyze failed: ${analyzeRes.status}`);
-      const analyzeResult = await analyzeRes.json();
-
-      let anonymizeResult = null;
-      if (analyzeResult.length > 0) {
-        const anonRes = await fetch(`${config.analyzerBase}/anonymize`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: trimmed, analyzer_results: analyzeResult }),
-        });
-        if (!anonRes.ok) throw new Error(`Anonymize failed: ${anonRes.status}`);
-        anonymizeResult = await anonRes.json();
-      }
-
-      setResponseTime(performance.now() - t0);
+      const { analyzeResult, anonymizeResult, ms } = await analyzeText(config.analyzerBase, trimmed);
+      setResponseTime(ms);
       setResult({ text: trimmed, analyzeResult, anonymizeResult });
     } catch (err) {
       setError(err.message);

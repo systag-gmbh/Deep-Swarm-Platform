@@ -13,7 +13,7 @@ Privacy data masking system using an ensemble of NerGuard-0.3B + GLiNER models v
 
 ## Stack
 
-Python 3.13 (container), Rust (gline-rs sidecar), React/Vite (frontend), Flask, Microsoft Presidio, NerGuard-0.3B (transformers), GLiNER (ONNX), Docker Compose
+Python 3.15 (container), Rust (gline-rs sidecar), React/Vite (frontend), Flask, Microsoft Presidio, NerGuard-0.3B (transformers), GLiNER (ONNX), Docker Compose
 
 ## Key Files
 

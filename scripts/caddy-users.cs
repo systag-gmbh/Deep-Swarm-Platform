@@ -1,6 +1,6 @@
 #!/usr/bin/env -S dotnet run
 #:project lib/StackLib.csproj
-#:package BCrypt.Net-Next@4.0.3
+#:package BCrypt.Net-Next@4.2.1
 #:package Newtonsoft.Json@13.0.4
 
 using Newtonsoft.Json;

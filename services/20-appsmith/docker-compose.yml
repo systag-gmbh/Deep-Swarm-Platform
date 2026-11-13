@@ -1,6 +1,6 @@
 services:
   appsmith:
-    image: appsmith/appsmith-ce:v1.99@sha256:eb9c41524a4be8103666b38b437d5496cb62ead292d9642ba130d8ed37a28aca
+    image: appsmith/appsmith-ce:v2.4@sha256:65f9a4b46d3048972e4b34c1787d2fafe6ebaf2267b0ee9ced168bf1666fec06
     hostname: appsmith
     labels:
       deepswarm.backup.stop: "true"
